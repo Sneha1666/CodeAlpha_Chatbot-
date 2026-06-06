@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI FAQ Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Smooth scrolling custom scrollbar inside chat container */
+        .chat-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .chat-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.2);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-[#0b0f19] font-sans min-h-screen flex items-center justify-center p-4 md:p-8 relative overflow-x-hidden">
+
+    <div class="absolute w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[120px] -top-40 -left-20 pointer-events-none"></div>
+    <div class="absolute w-[400px] h-[400px] bg-purple-600/10 rounded-full blur-[100px] -bottom-20 -right-20 pointer-events-none"></div>
+
+    <div class="bg-slate-900/80 backdrop-blur-xl w-full max-w-3xl rounded-[28px] shadow-[0_20px_50px_rgba(0,0,0,0.4)] border border-slate-800/80 flex flex-col h-[600px] overflow-hidden z-10">
+        
+        <div class="flex items-center justify-between p-5 border-b border-slate-800/60 bg-slate-950/40">
+            <div class="flex items-center gap-3.5">
+                <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white p-2.5 rounded-xl shadow-[0_4px_20px_rgba(79,70,229,0.3)]">
+                    <i class="fa-solid fa-robot text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold text-white tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">AI Assistant</h1>
+                </div>
+            </div>
+            <div>
+                <span class="bg-slate-800/80 text-emerald-400 border border-emerald-500/20 text-[11px] px-3 py-1.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-2">
+                    <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]"></span> System Online
+                </span>
+            </div>
+        </div>
+
+        <div id="chatContainer" class="flex-1 p-6 overflow-y-auto space-y-4 chat-scroll bg-slate-950/20">
+            <div class="flex gap-3 max-w-[85%]">
+                <div class="h-8 w-8 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-indigo-400 shrink-0 shadow-sm">
+                    <i class="fa-solid fa-robot text-xs"></i>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-800 text-slate-200 text-[14px] px-4 py-3 rounded-2xl rounded-tl-none shadow-sm leading-relaxed">
+                    Hello! I am your AI Support Assistant. Ask me anything about our internship, projects, or technical guidelines.
+                </div>
+            </div>
+        </div>
+
+        <div id="nlpFeedback" class="px-6 py-2 bg-slate-950/60 border-t border-slate-800/40 text-[11px] text-slate-400 font-medium flex justify-between items-center hidden">
+            <span id="tokenFeedback"><i class="fa-solid fa-wand-magic-sparkles text-indigo-400 mr-1"></i> Preprocessed text tokenized...</span>
+            <span id="scoreFeedback" class="text-purple-400 font-bold">Similarity: 0.00</span>
+        </div>
+
+        <div class="p-4 bg-slate-950/40 border-t border-slate-800/60">
+            <form id="chatForm" class="flex gap-3 items-center">
+                <input type="text" id="userInput" placeholder="Ask a question..." autocomplete="off" class="flex-1 bg-slate-950/60 border border-slate-800 text-white placeholder-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all shadow-inner">
+                <button type="submit" class="h-11 w-11 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl shadow-md hover:shadow-lg hover:shadow-indigo-600/20 active:scale-95 transition-all cursor-pointer flex items-center justify-center">
+                    <i class="fa-solid fa-paper-plane text-sm"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const faqDataset = [
+            {
+                question: "What is the timeline or duration of this internship?",
+                answer: "The AI internship duration spans across a total of 4 weeks, with periodic milestone evaluations scheduled for each assigned task."
+            },
+            {
+                question: "How do I submit task 1 and task 2 when complete?",
+                answer: "You should commit all source configuration code to a public GitHub repository and share the functional project documentation link with your mentor."
+            },
+            {
+                question: "What are the core technical requirements for task 2?",
+                answer: "Task 2 requires structured FAQ selection data collection, basic NLP preprocessing string controls, and matching operations using mathematical similarity logic."
+            },
+            {
+                question: "What language options are configured inside task 1?",
+                answer: "Task 1 features complete localization strings across English, Telugu (తెలుగు), Hindi, Spanish, French, German, and Portuguese inputs."
+            },
+            {
+                question: "What if the API returns an error or fails?",
+                answer: "If communication interruptions or response data payload structures fail, verify network configurations or use robust mirror proxies to bypass local CORS rules."
+            }
+        ];
+
+        const chatContainer = document.getElementById('chatContainer');
+        const chatForm = document.getElementById('chatForm');
+        const userInput = document.getElementById('userInput');
+        const nlpFeedback = document.getElementById('nlpFeedback');
+        const tokenFeedback = document.getElementById('tokenFeedback');
+        const scoreFeedback = document.getElementById('scoreFeedback');
+
+        function preprocessText(text) {
+            return text.toLowerCase()
+                       .replace(/[^\w\s]/g, '') 
+                       .split(/\s+/)            
+                       .filter(word => word.trim().length > 0);
+        }
+
+        function calculateCosineSimilarity(userTokens, faqTokens) {
+            const vocab = Array.from(new Set([...userTokens, ...faqTokens]));
+            
+            const userVector = vocab.map(word => userTokens.filter(t => t === word).length);
+            const faqVector = vocab.map(word => faqTokens.filter(t => t === word).length);
+
+            let dotProduct = 0;
+            let userNorm = 0;
+            let faqNorm = 0;
+
+            for (let i = 0; i < vocab.length; i++) {
+                dotProduct += userVector[i] * faqVector[i];
+                userNorm += userVector[i] * userVector[i];
+                faqNorm += faqVector[i] * faqVector[i];
+            }
+
+            if (userNorm === 0 || faqNorm === 0) return 0;
+            return dotProduct / (Math.sqrt(userNorm) * Math.sqrt(faqNorm));
+        }
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawQuery = userInput.value.trim();
+            if (!rawQuery) return;
+
+            renderMessage(rawQuery, 'user');
+            userInput.value = '';
+
+            nlpFeedback.classList.remove('hidden');
+
+            setTimeout(() => {
+                const userTokens = preprocessText(rawQuery);
+                tokenFeedback.innerHTML = `<i class="fa-solid fa-code-branches mr-1 text-indigo-400"></i> Tokens: [${userTokens.slice(0, 4).join(', ')}${userTokens.length > 4 ? '...' : ''}]`;
+
+                let bestMatch = null;
+                let highestScore = 0;
+                const threshold = 0.25; 
+
+                faqDataset.forEach(item => {
+                    const faqTokens = preprocessText(item.question);
+                    const similarityScore = calculateCosineSimilarity(userTokens, faqTokens);
+
+                    if (similarityScore > highestScore) {
+                        highestScore = similarityScore;
+                        bestMatch = item;
+                    }
+                });
+
+                scoreFeedback.textContent = `Similarity: ${(highestScore * 100).toFixed(0)}%`;
+
+                if (bestMatch && highestScore >= threshold) {
+                    renderMessage(bestMatch.answer, 'bot');
+                } else {
+                    renderMessage("I'm sorry, I couldn't locate a precise match for that question inside our knowledge base. Try asking about submissions, timelines, or task rules!", 'bot');
+                }
+            }, 400);
+        });
+
+        function renderMessage(text, sender) {
+            const wrapper = document.createElement('div');
+            wrapper.className = sender === 'user' ? "flex justify-end ml-auto max-w-[85%]" : "flex gap-3 max-w-[85%]";
+
+            if (sender === 'user') {
+                wrapper.innerHTML = `
+                    <div class="bg-indigo-600 text-white text-[14px] px-4 py-3 rounded-2xl rounded-tr-none shadow-md leading-relaxed border border-indigo-500/30">
+                        ${text}
+                    </div>`;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="h-8 w-8 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-purple-400 shrink-0 shadow-sm">
+                        <i class="fa-solid fa-robot text-xs"></i>
+                    </div>
+                    <div class="bg-slate-800/50 border border-slate-800 text-slate-200 text-[14px] px-4 py-3 rounded-2xl rounded-tl-none shadow-sm leading-relaxed">
+                        ${text}
+                    </div>`;
+            }
+
+            chatContainer.appendChild(wrapper);
+            chatContainer.scrollTop = chatContainer.scrollHeight; 
+        }
+    </script>
+</body>
+</html>
